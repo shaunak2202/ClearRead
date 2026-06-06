@@ -1,0 +1,10 @@
+{
+  "functions": {
+    "api/explain.js": {
+      "maxDuration": 30
+    },
+    "api/qna.js": {
+      "maxDuration": 30
+    }
+  }
+}

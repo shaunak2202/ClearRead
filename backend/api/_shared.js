@@ -1,0 +1,42 @@
+export const FREE_LIMIT = 40;
+export const MAX_TOKENS = 600;
+
+// TODO: add plan lookup from Supabase when Stripe billing is added
+export async function validateToken(req) {
+  const authHeader = req.headers.get("Authorization") ?? "";
+  if (!authHeader.startsWith("Bearer ")) {
+    return { error: "unauthorized", status: 401 };
+  }
+  const token = authHeader.slice(7);
+
+  const res = await fetch(
+    `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${token}`
+  );
+  const info = await res.json();
+  if (!res.ok || info.error) return { error: "unauthorized", status: 401 };
+
+  return { userId: info.sub };
+}
+
+export async function incrementAndGetUsage(userId, yearMonth) {
+  const res = await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/increment_and_get_usage`, {
+    method: "POST",
+    headers: {
+      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ p_user_id: userId, p_year_month: yearMonth }),
+  });
+  if (!res.ok) throw new Error("db_error");
+  return res.json();
+}
+
+export function cors() {
+  return {
+    "Access-Control-Allow-Origin": "chrome-extension://kcohmemfpajjnekbcjkiingoamngjcpk",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Max-Age": "86400",
+  };
+}

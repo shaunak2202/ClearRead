@@ -1,0 +1,315 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:host {
+  all: initial;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #1a1a1a;
+}
+
+/* ── Trigger button ───────────────────────────────────────── */
+
+.cr-trigger {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #534AB7;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: all;
+  z-index: 2147483647;
+  outline: none;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.cr-trigger:hover {
+  transform: scale(1.08);
+  box-shadow: 0 4px 14px rgba(83, 74, 183, 0.45);
+}
+
+.cr-trigger.is-open {
+  background: #4840a0;
+  box-shadow: 0 4px 14px rgba(83, 74, 183, 0.45);
+}
+
+.cr-trigger.is-loading {
+  animation: cr-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes cr-pulse {
+  0%, 100% { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2); }
+  50%       { box-shadow: 0 2px 20px rgba(83, 74, 183, 0.55), 0 0 0 5px rgba(83, 74, 183, 0.12); }
+}
+
+.cr-btn-label {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #fff;
+  user-select: none;
+}
+
+/* Green done indicator */
+.cr-done-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #22c55e;
+  border: 2px solid #fff;
+}
+
+/* Spinner */
+.cr-spinner {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: cr-spin 0.65s linear infinite;
+}
+
+@keyframes cr-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Panel ────────────────────────────────────────────────── */
+
+.cr-panel {
+  position: fixed;
+  bottom: 80px;
+  right: 24px;
+  width: 360px;
+  max-height: 480px;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15), 0 2px 8px rgba(0, 0, 0, 0.07);
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  pointer-events: all;
+  z-index: 2147483646;
+  animation: cr-slide-in 0.18s ease-out;
+}
+
+@keyframes cr-slide-in {
+  from { transform: translateY(10px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+
+.cr-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px 9px;
+  border-bottom: 1px solid #f0f0f0;
+  flex-shrink: 0;
+}
+
+.cr-panel-body {
+  overflow-y: auto;
+  padding: 12px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+/* ── Shared inner components ──────────────────────────────── */
+
+.cr-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cr-close {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: #999;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+  outline: none;
+}
+
+.cr-close:hover { color: #333; background: #f0f0f0; }
+
+.cr-preview-text {
+  font-size: 12px;
+  color: #888;
+  font-style: italic;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Shimmer skeleton */
+.cr-shimmer-wrap { display: flex; flex-direction: column; gap: 8px; }
+
+.cr-shimmer {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e4e4e4 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: cr-shimmer 1.4s infinite;
+  border-radius: 6px;
+  height: 14px;
+}
+
+.cr-shimmer-title { height: 16px; width: 55%; }
+.cr-shimmer-line  { width: 100%; }
+.cr-shimmer-short { width: 70%; }
+
+@keyframes cr-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Streaming text */
+.cr-streaming-text {
+  font-size: 14px;
+  color: #1a1a1a;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.65;
+}
+
+.cr-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  background: #534AB7;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  animation: cr-blink 0.9s step-end infinite;
+}
+
+@keyframes cr-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0; }
+}
+
+/* Risk bar */
+.cr-risk { display: flex; flex-direction: column; gap: 4px; }
+
+.cr-risk-bar { height: 3px; border-radius: 2px; width: 100%; }
+
+.cr-risk-reason { font-size: 12px; color: #666; }
+
+/* Explanation */
+.cr-plain-english { font-size: 14px; color: #1a1a1a; line-height: 1.65; }
+
+/* Key term pills */
+.cr-terms { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.cr-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 100px;
+  background: #f3f0ff;
+  color: #534AB7;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: help;
+  border: 1px solid #e4e0f7;
+  transition: background 0.15s;
+}
+
+.cr-pill:hover { background: #eae6ff; }
+
+/* Action box */
+.cr-action-box {
+  padding: 8px 12px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #78350f;
+  line-height: 1.5;
+}
+
+/* Footer */
+.cr-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+  border-top: 1px solid #f0f0f0;
+}
+
+/* Buttons */
+.cr-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: none;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s;
+  outline: none;
+}
+
+.cr-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.cr-btn-copy { background: #f3f0ff; color: #534AB7; }
+.cr-btn-copy:hover { background: #eae6ff; }
+
+.cr-btn-primary { background: #534AB7; color: #fff; width: 100%; }
+.cr-btn-primary:hover { background: #4840a0; }
+
+/* API key setup */
+.cr-setup { display: flex; flex-direction: column; gap: 10px; }
+
+.cr-setup-label { font-size: 13px; color: #444; line-height: 1.55; }
+.cr-setup-label a { color: #534AB7; text-decoration: none; }
+.cr-setup-label a:hover { text-decoration: underline; }
+
+.cr-input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.cr-input:focus { border-color: #534AB7; }
+
+/* Centered state */
+.cr-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 20px 8px;
+  gap: 12px;
+}
+
+.cr-limit-text, .cr-error-text { font-size: 14px; color: #555; }

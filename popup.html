@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearRead</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      width: 320px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      color: #1a1a1a;
+      background: #fff;
+    }
+
+    /* ── Header ──────────────────────────────────────────────── */
+
+    .header {
+      background: #1a1a2e;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo {
+      width: 30px;
+      height: 30px;
+      background: #7F77DD;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+
+    .app-name {
+      font-weight: 700;
+      font-size: 16px;
+      color: #fff;
+      flex: 1;
+    }
+
+    /* ── Header account dropdown ─────────────────────────────── */
+
+    .header-account {
+      position: relative;
+      display: none;
+      margin-right: 2px;
+    }
+
+    .header-user-btn {
+      background: rgba(255,255,255,0.15);
+      border: none;
+      color: rgba(255,255,255,0.9);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+      max-width: 100px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .header-user-btn:hover { background: rgba(255,255,255,0.22); }
+
+    .header-dropdown {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 10px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.14);
+      padding: 6px;
+      min-width: 190px;
+      z-index: 100;
+      display: none;
+    }
+
+    .dropdown-email-row {
+      padding: 4px 8px 8px;
+      border-bottom: 1px solid #f0f0f0;
+      margin-bottom: 4px;
+    }
+
+    .dropdown-email {
+      font-size: 11px;
+      color: #888;
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .dropdown-item {
+      display: block;
+      width: 100%;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+      color: #1a1a1a;
+      padding: 7px 8px;
+      border-radius: 6px;
+      text-align: left;
+      transition: background 0.15s;
+    }
+
+    .dropdown-item:hover { background: #f5f5f5; }
+
+    .dropdown-item.dropdown-signout:hover { background: #fff5f5; color: #ef4444; }
+
+    .dropdown-item.is-confirm { color: #ef4444; }
+
+    /* ── Toggle ──────────────────────────────────────────────── */
+
+    .toggle-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-state-text {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.6);
+      min-width: 22px;
+      text-align: right;
+    }
+
+    .toggle-input { display: none; }
+
+    .toggle-track {
+      width: 38px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 100px;
+      position: relative;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    }
+
+    .toggle-input:checked + .toggle-track { background: #7F77DD; }
+    .toggle-input:checked + .toggle-track .toggle-thumb { transform: translateX(16px); }
+
+    /* ── Onboarding screen ───────────────────────────────────── */
+
+    .screen-onboarding {
+      padding: 28px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .onboard-logo-large {
+      width: 52px;
+      height: 52px;
+      background: #7F77DD;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 20px;
+      margin-bottom: 16px;
+    }
+
+    .onboard-tagline {
+      font-size: 19px;
+      font-weight: 700;
+      color: #1a1a2e;
+      line-height: 1.3;
+      margin-bottom: 12px;
+    }
+
+    .onboard-accent { color: #534AB7; }
+
+    .onboard-desc {
+      font-size: 13px;
+      color: #555;
+      line-height: 1.65;
+      margin-bottom: 22px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 11px 16px;
+      background: #534AB7;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover { background: #4840a0; }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .onboard-free-note {
+      font-size: 12px;
+      color: #aaa;
+      margin-top: 10px;
+    }
+
+    .screen-error-text {
+      font-size: 12px;
+      color: #ef4444;
+      margin-top: 8px;
+      display: none;
+    }
+
+    /* ── Welcome screen ──────────────────────────────────────── */
+
+    .screen-welcome {
+      padding: 28px 24px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .welcome-check {
+      width: 50px;
+      height: 50px;
+      background: #22c55e;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .welcome-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1a1a2e;
+      margin-bottom: 18px;
+    }
+
+    .welcome-steps {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 22px;
+      width: 100%;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .welcome-steps li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #444;
+      padding: 9px 12px;
+      background: #f7f6ff;
+      border-radius: 8px;
+      line-height: 1.45;
+    }
+
+    .welcome-step-num {
+      width: 22px;
+      height: 22px;
+      background: #534AB7;
+      color: #fff;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ── Sign-in banner (returning user, signed out) ─────────── */
+
+    .signin-banner {
+      padding: 14px 16px;
+      background: #f3f0ff;
+      border-bottom: 1px solid #e8e4fc;
+      display: none;
+    }
+
+    .signin-banner-note {
+      font-size: 13px;
+      color: #444;
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    /* ── Body ─────────────────────────────────────────────────── */
+
+    .popup-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .popup-body.is-disabled {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #999;
+      margin-bottom: 8px;
+    }
+
+    /* ── Analytics ───────────────────────────────────────────── */
+
+    .analytics-card {
+      background: #eeedfe;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .analytics-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .analytics-label { color: #555; }
+
+    .analytics-value {
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .doc-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 100px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .doc-badge.filled  { background: #7F77DD; color: #fff; }
+    .doc-badge.empty   { background: rgba(127, 119, 221, 0.15); color: #7F77DD; }
+
+    /* ── Divider ─────────────────────────────────────────────── */
+
+    .divider { height: 1px; background: #f0f0f0; }
+
+    /* ── Recent Searches ─────────────────────────────────────── */
+
+    .recent-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      font-family: inherit;
+      margin-bottom: 8px;
+    }
+
+    .recent-toggle-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #999;
+    }
+
+    .recent-chevron {
+      color: #bbb;
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+
+    .recent-toggle.is-open .recent-chevron {
+      transform: rotate(180deg);
+    }
+
+    .recent-list {
+      display: none;
+      flex-direction: column;
+      gap: 0;
+      max-height: 280px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #ddd transparent;
+    }
+
+    .recent-list.is-open { display: flex; }
+
+    .recent-date-header {
+      font-size: 11px;
+      font-weight: 600;
+      color: #bbb;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 10px 0 5px;
+    }
+
+    .recent-date-header:first-child { padding-top: 0; }
+
+    .recent-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 9px 12px;
+      background: #eeedfe;
+      border-radius: 8px;
+      margin-bottom: 6px;
+    }
+
+    .recent-item-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .recent-term {
+      font-size: 13px;
+      color: #1a1a2e;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .recent-item-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .recent-host {
+      font-size: 11px;
+      color: #7F77DD;
+    }
+
+    .recent-time {
+      font-size: 11px;
+      color: #bbb;
+      flex-shrink: 0;
+    }
+
+    .recent-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #aaa;
+      transition: color 0.15s;
+      text-decoration: none;
+    }
+
+    .recent-link:hover { color: #7F77DD; }
+
+    .recent-empty {
+      font-size: 13px;
+      color: #bbb;
+      text-align: center;
+      padding: 14px 0;
+    }
+
+    /* ── Settings ────────────────────────────────────────────── */
+
+    .setting-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .setting-option {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      padding: 8px 4px;
+      background: #f7f7f8;
+      border: 1.5px solid #e8e8e8;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.15s, background 0.15s;
+      text-align: center;
+    }
+
+    .setting-option:hover { border-color: #7F77DD; }
+
+    .setting-option.is-active {
+      background: #534AB7;
+      border-color: #534AB7;
+    }
+
+    .setting-option-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #1a1a2e;
+    }
+
+    .setting-option.is-active .setting-option-label { color: #fff; }
+
+    .setting-option-desc {
+      font-size: 10px;
+      color: #999;
+      line-height: 1.3;
+    }
+
+    .setting-option.is-active .setting-option-desc { color: rgba(255,255,255,0.75); }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">CR</div>
+    <span class="app-name">ClearRead</span>
+
+    <div class="header-account" id="header-account">
+      <button class="header-user-btn" id="header-user-btn"></button>
+      <div class="header-dropdown" id="header-dropdown">
+        <div class="dropdown-email-row">
+          <span class="dropdown-email" id="dropdown-email"></span>
+        </div>
+        <button class="dropdown-item" id="popup-switch-btn">Switch account</button>
+        <button class="dropdown-item dropdown-signout" id="popup-signout-btn">Sign out</button>
+      </div>
+    </div>
+
+    <label class="toggle-label" id="toggle-wrapper" title="Enable / disable ClearRead">
+      <span class="toggle-state-text" id="toggle-text">ON</span>
+      <input type="checkbox" class="toggle-input" id="enabled-toggle" checked />
+      <span class="toggle-track"><span class="toggle-thumb"></span></span>
+    </label>
+  </div>
+
+  <!-- Onboarding: new install, not signed in -->
+  <div class="screen-onboarding" id="screen-onboarding" style="display:none">
+    <div class="onboard-logo-large">CR</div>
+    <div class="onboard-tagline">Understand anything.<br><span class="onboard-accent">Instantly.</span></div>
+    <p class="onboard-desc">Highlight any legal, medical, financial, or academic text on any webpage and get a plain-English explanation in seconds.</p>
+    <button class="btn-primary" id="onboard-signin-btn">Sign in with Google</button>
+    <p class="screen-error-text" id="onboard-signin-error">Sign-in failed. Try again.</p>
+    <p class="onboard-free-note">Free — 40 explanations per month</p>
+  </div>
+
+  <!-- Welcome: new install, just signed in -->
+  <div class="screen-welcome" id="screen-welcome" style="display:none">
+    <div class="welcome-check">✓</div>
+    <div class="welcome-title">You're all set!</div>
+    <ul class="welcome-steps">
+      <li><span class="welcome-step-num">1</span>Go to any webpage</li>
+      <li><span class="welcome-step-num">2</span>Highlight any complex text</li>
+      <li><span class="welcome-step-num">3</span>ClearRead explains it instantly</li>
+    </ul>
+    <button class="btn-primary" id="welcome-got-it-btn">Got it</button>
+  </div>
+
+  <!-- Normal view -->
+  <div id="screen-normal" style="display:none">
+    <!-- Sign-in banner: returning user, signed out -->
+    <div class="signin-banner" id="signin-banner">
+      <p class="signin-banner-note">Sign in to start using ClearRead</p>
+      <button class="btn-primary" id="popup-signin-btn">Sign in with Google</button>
+      <p class="screen-error-text" id="signin-banner-error">Sign-in failed. Try again.</p>
+    </div>
+
+    <div class="popup-body" id="popup-body">
+      <div class="section">
+        <div class="section-label">Analytics</div>
+        <div class="analytics-card">
+          <div class="analytics-row">
+            <span class="analytics-label">Page type</span>
+            <span class="doc-badge empty" id="doc-badge">—</span>
+          </div>
+          <div class="analytics-row">
+            <span class="analytics-label">Explanations today</span>
+            <span class="analytics-value" id="usage-today">—</span>
+          </div>
+          <div class="analytics-row">
+            <span class="analytics-label">Questions asked</span>
+            <span class="analytics-value" id="qna-today">—</span>
+          </div>
+          <div class="analytics-row">
+            <span class="analytics-label">Words simplified</span>
+            <span class="analytics-value" id="words-count">—</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-label">Explanation Level</div>
+        <div class="setting-group" id="level-group">
+          <button class="setting-option" data-value="simplified">
+            <span class="setting-option-label">Simplified</span>
+            <span class="setting-option-desc">Everyday language, no jargon</span>
+          </button>
+          <button class="setting-option" data-value="standard">
+            <span class="setting-option-label">Standard</span>
+            <span class="setting-option-desc">Clear with key terms explained</span>
+          </button>
+          <button class="setting-option" data-value="detailed">
+            <span class="setting-option-label">Detailed</span>
+            <span class="setting-option-desc">In-depth with full context</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <div class="section-label">Response Length</div>
+        <div class="setting-group" id="length-group">
+          <button class="setting-option" data-value="brief">
+            <span class="setting-option-label">Brief</span>
+            <span class="setting-option-desc">1–2 lines</span>
+          </button>
+          <button class="setting-option" data-value="balanced">
+            <span class="setting-option-label">Balanced</span>
+            <span class="setting-option-desc">3–4 lines</span>
+          </button>
+          <button class="setting-option" data-value="thorough">
+            <span class="setting-option-label">Thorough</span>
+            <span class="setting-option-desc">5–6 lines</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section">
+        <button class="recent-toggle" id="recent-toggle" aria-expanded="false">
+          <span class="recent-toggle-label">Recent Searches</span>
+          <svg class="recent-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div class="recent-list" id="recent-list">
+          <div class="recent-empty">No searches yet</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="dist/popup-page.js"></script>
+</body>
+</html>
