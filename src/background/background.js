@@ -6,7 +6,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 const HISTORY_MAX_ENTRIES = 500;
 const HISTORY_MAX_TERM_CHARS = 300;
 const HISTORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
-const MAX_TEXT_LENGTH = 1500;
+const MAX_TEXT_LENGTH = 50000;
 
 chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === "install") {
@@ -126,25 +126,17 @@ async function handleQna(msg, sender) {
 }
 
 async function handleSwitchAccount() {
-  console.log("[CR-SWITCH] handler called");
-
   const { token: oldToken } = await getToken();
-  console.log("[CR-SWITCH] current token from storage:", oldToken ? oldToken.slice(0, 10) + "..." : "none");
-
   if (oldToken) {
-    console.log("[CR-SWITCH] removeCachedAuthToken called");
     await new Promise((resolve) =>
       chrome.identity.removeCachedAuthToken({ token: oldToken }, resolve)
     );
-    console.log("[CR-SWITCH] clearAllCachedAuthTokens called");
   }
+  await new Promise((resolve) => chrome.identity.clearAllCachedAuthTokens(resolve));
   await new Promise((resolve) => chrome.storage.local.remove(["cr_user"], resolve));
 
-  console.log("[CR-SWITCH] getAuthToken called");
   const token = await new Promise((resolve, reject) => {
     chrome.identity.getAuthToken({ interactive: true }, (t) => {
-      console.log("[CR-SWITCH] lastError:", chrome.runtime.lastError?.message);
-      console.log("[CR-SWITCH] getAuthToken result:", t ? t.slice(0, 10) + "..." : "none");
       if (chrome.runtime.lastError || !t) {
         reject(new Error(chrome.runtime.lastError?.message ?? "Auth cancelled"));
       } else {
@@ -159,12 +151,9 @@ async function handleSwitchAccount() {
   if (!res.ok) throw new Error("Failed to fetch user info");
 
   const { sub, email } = await res.json();
-  console.log("[CR-SWITCH] userinfo fetch result:", { sub, email });
-
   const user = { id: sub, email: email ?? "" };
   await new Promise((resolve) => chrome.storage.local.set({ cr_user: user }, resolve));
 
-  console.log("[CR-SWITCH] sending response success");
   return { success: true, user };
 }
 

@@ -38,6 +38,7 @@ module.exports = (env, argv) => ({
     new CopyWebpackPlugin({
       patterns: [
         { from: "src/popup-ui/styles.css", to: "styles.css" },
+        { from: "icons", to: "icons" },
       ],
     }),
   ],

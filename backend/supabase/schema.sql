@@ -1,6 +1,7 @@
 -- usage table: one row per (user, month)
+-- user_id is Google's `sub` (numeric string), not a Supabase UUID
 CREATE TABLE IF NOT EXISTS usage (
-  user_id    UUID    NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id    TEXT    NOT NULL,
   year_month TEXT    NOT NULL,          -- e.g. "2026-05"
   count      INT     NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, year_month)

@@ -226,11 +226,8 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
   }
 
   function switchAccount() {
-    console.log("[CR-SWITCH] switchAccount clicked");
     setAccountOpen(false);
-    console.log("[CR-SWITCH] sending switch_account message to background");
     chrome.runtime.sendMessage({ action: "switch_account" }, (res) => {
-      console.log("[CR-SWITCH] response received:", res);
       if (res?.success) {
         setUser(res.user);
         setPhase("loading");
@@ -321,7 +318,7 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
       >
         {isLoading
           ? <span class="cr-spinner" />
-          : <span class="cr-btn-label">CR</span>
+          : <img src={chrome.runtime.getURL('icons/icon48.png')} alt="ClearRead" style={{ width: '100%', height: '100%', borderRadius: '50%', display: 'block', objectFit: 'cover' }} />
         }
         {isDone && <span class="cr-done-dot" />}
       </button>

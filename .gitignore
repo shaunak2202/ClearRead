@@ -3,3 +3,4 @@ dist/
 .DS_Store
 src/background/config.js
 src/background/supabase-config.js
+backend/.env

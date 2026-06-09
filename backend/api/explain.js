@@ -38,9 +38,27 @@ export default async function handler(req) {
     });
   }
 
-  if (systemPrompt.length + userMessage.length > 8000) {
+  if (systemPrompt.length + userMessage.length > 60000) {
     return new Response(JSON.stringify({ error: "too_long" }), {
       status: 413, headers: { ...cors(), "Content-Type": "application/json" },
+    });
+  }
+
+  const { userId } = auth;
+  const yearMonth = new Date().toISOString().slice(0, 7);
+
+  let newCount;
+  try {
+    newCount = await incrementAndGetUsage(userId, yearMonth);
+  } catch (_e) {
+    return new Response(JSON.stringify({ error: "service_unavailable" }), {
+      status: 503, headers: { ...cors(), "Content-Type": "application/json" },
+    });
+  }
+
+  if (newCount > FREE_LIMIT) {
+    return new Response(JSON.stringify({ error: "limit_reached" }), {
+      status: 429, headers: { ...cors(), "Content-Type": "application/json" },
     });
   }
 
@@ -66,24 +84,6 @@ export default async function handler(req) {
     return new Response(JSON.stringify({ error: "groq_error" }), {
       status: groqRes.status,
       headers: { ...cors(), "Content-Type": "application/json" },
-    });
-  }
-
-  const { userId } = auth;
-  const yearMonth = new Date().toISOString().slice(0, 7);
-
-  let newCount;
-  try {
-    newCount = await incrementAndGetUsage(userId, yearMonth);
-  } catch (_e) {
-    return new Response(JSON.stringify({ error: "service_unavailable" }), {
-      status: 503, headers: { ...cors(), "Content-Type": "application/json" },
-    });
-  }
-
-  if (newCount > FREE_LIMIT) {
-    return new Response(JSON.stringify({ error: "limit_reached" }), {
-      status: 429, headers: { ...cors(), "Content-Type": "application/json" },
     });
   }
 

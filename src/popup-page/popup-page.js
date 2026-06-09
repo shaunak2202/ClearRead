@@ -121,11 +121,8 @@ function showAccountInHeader(user) {
   dropdown.addEventListener("click", (e) => e.stopPropagation());
 
   switchBtn.addEventListener("click", () => {
-    console.log("[CR-SWITCH] switch account button clicked in popup");
     closeDropdown();
-    console.log("[CR-SWITCH] sending switch_account message");
     chrome.runtime.sendMessage({ action: "switch_account" }, (res) => {
-      console.log("[CR-SWITCH] response:", res);
       if (res?.success) {
         userBtn.textContent = (res.user.email || "").split("@")[0] || "Account";
         emailEl.textContent = res.user.email || "";

@@ -10,28 +10,23 @@ const STYLES = `
 #cr-root { display: contents; }
 
 .cr-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: #534AB7;
-  color: #fff;
   border: none;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.25);
   cursor: pointer;
-  font-weight: 700;
-  font-size: 13px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
   pointer-events: all;
   outline: none;
   position: relative;
   flex-shrink: 0;
-  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+  transition: transform 0.15s, box-shadow 0.15s;
 }
-.cr-trigger:hover { transform: scale(1.08); box-shadow: 0 4px 14px rgba(83,74,183,0.45); }
-.cr-trigger.is-open { background: #4840a0; }
+.cr-trigger:hover { transform: scale(1.08); box-shadow: 0 4px 16px rgba(0,0,0,0.32); }
+.cr-trigger.is-open { opacity: 0.88; }
 .cr-trigger.is-loading { animation: cr-pulse 1.6s ease-in-out infinite; }
 
 @keyframes cr-pulse {
@@ -39,7 +34,6 @@ const STYLES = `
   50%      { box-shadow: 0 2px 20px rgba(83,74,183,0.55), 0 0 0 5px rgba(83,74,183,0.12); }
 }
 
-.cr-btn-label { font-size: 13px; font-weight: 700; letter-spacing: 0.03em; color: #fff; user-select: none; }
 
 .cr-done-dot {
   position: absolute; top: 3px; right: 3px;
@@ -232,7 +226,6 @@ const STYLES = `
 `;
 
 export function injectPopup(contextData, docType, method, score, onRetrigger, onClose) {
-  console.log("[CR] injectPopup called, existing host:", !!popupHost);
   if (popupHost) {
     notifyReset(docType, method, score, contextData.selectedText, onRetrigger);
     return;
@@ -266,10 +259,7 @@ export function injectPopup(contextData, docType, method, score, onRetrigger, on
   shadowRoot.appendChild(style);
   shadowRoot.appendChild(root);
   document.body.appendChild(popupHost);
-  console.log("[CR] host appended to body, styles:", popupHost.style.cssText);
-  console.log("[CR] host in DOM:", !!document.getElementById("clearread-host"));
   mountApp(root, docType, method, score, contextData.selectedText, onClose, onRetrigger);
-  console.log("[CR] mountApp called, shadow children:", shadowRoot.children.length);
 }
 
 export function dismissPopup() {

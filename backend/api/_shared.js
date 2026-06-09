@@ -1,6 +1,8 @@
 export const FREE_LIMIT = 40;
 export const MAX_TOKENS = 600;
 
+const ALLOWED_CLIENT_ID = "119118116783-0jbnn1vavi0jn6pvjqmkih4vmiqlulqt.apps.googleusercontent.com";
+
 // TODO: add plan lookup from Supabase when Stripe billing is added
 export async function validateToken(req) {
   const authHeader = req.headers.get("Authorization") ?? "";
@@ -14,6 +16,8 @@ export async function validateToken(req) {
   );
   const info = await res.json();
   if (!res.ok || info.error) return { error: "unauthorized", status: 401 };
+
+  if (info.aud !== ALLOWED_CLIENT_ID) return { error: "unauthorized", status: 401 };
 
   return { userId: info.sub };
 }
