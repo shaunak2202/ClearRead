@@ -1,7 +1,10 @@
 export const FREE_LIMIT = 40;
 export const MAX_TOKENS = 600;
 
-const ALLOWED_CLIENT_ID = "119118116783-0jbnn1vavi0jn6pvjqmkih4vmiqlulqt.apps.googleusercontent.com";
+const ALLOWED_CLIENT_IDS = [
+  "119118116783-dktvg2s4k413d9cujp8e2080vh6lubp1.apps.googleusercontent.com", // Chrome Web Store build
+  "119118116783-0jbnn1vavi0jn6pvjqmkih4vmiqlulqt.apps.googleusercontent.com", // local dev build
+];
 
 // TODO: add plan lookup from Supabase when Stripe billing is added
 export async function validateToken(req) {
@@ -12,12 +15,12 @@ export async function validateToken(req) {
   const token = authHeader.slice(7);
 
   const res = await fetch(
-    `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${token}`
+    `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(token)}`
   );
   const info = await res.json();
   if (!res.ok || info.error) return { error: "unauthorized", status: 401 };
 
-  if (info.aud !== ALLOWED_CLIENT_ID) return { error: "unauthorized", status: 401 };
+  if (!ALLOWED_CLIENT_IDS.includes(info.aud)) return { error: "unauthorized", status: 401 };
 
   return { userId: info.sub };
 }
@@ -36,9 +39,17 @@ export async function incrementAndGetUsage(userId, yearMonth) {
   return res.json();
 }
 
-export function cors() {
+// Store build and local unpacked build have different extension IDs
+const ALLOWED_ORIGINS = [
+  "chrome-extension://kjhhdmbbhefgphgjdakopdknbbcnahck", // Chrome Web Store
+  "chrome-extension://kcohmemfpajjnekbcjkiingoamngjcpk", // local dev (manifest key)
+];
+
+export function cors(req) {
+  const origin = req?.headers.get("Origin");
   return {
-    "Access-Control-Allow-Origin": "chrome-extension://kcohmemfpajjnekbcjkiingoamngjcpk",
+    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0],
+    "Vary": "Origin",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",

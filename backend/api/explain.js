@@ -6,11 +6,11 @@ const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 export default async function handler(req) {
   if (req.method === "OPTIONS") {
-    return new Response(null, { status: 204, headers: cors() });
+    return new Response(null, { status: 204, headers: cors(req) });
   }
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "method_not_allowed" }), {
-      status: 405, headers: { ...cors(), "Content-Type": "application/json" },
+      status: 405, headers: { ...cors(req), "Content-Type": "application/json" },
     });
   }
 
@@ -18,7 +18,7 @@ export default async function handler(req) {
   if (auth.error) {
     return new Response(JSON.stringify({ error: auth.error }), {
       status: auth.status,
-      headers: { ...cors(), "Content-Type": "application/json" },
+      headers: { ...cors(req), "Content-Type": "application/json" },
     });
   }
 
@@ -27,20 +27,20 @@ export default async function handler(req) {
     body = await req.json();
   } catch (_e) {
     return new Response(JSON.stringify({ error: "invalid_json" }), {
-      status: 400, headers: { ...cors(), "Content-Type": "application/json" },
+      status: 400, headers: { ...cors(req), "Content-Type": "application/json" },
     });
   }
 
   const { systemPrompt, userMessage } = body;
   if (!systemPrompt || !userMessage) {
     return new Response(JSON.stringify({ error: "missing_fields" }), {
-      status: 400, headers: { ...cors(), "Content-Type": "application/json" },
+      status: 400, headers: { ...cors(req), "Content-Type": "application/json" },
     });
   }
 
   if (systemPrompt.length + userMessage.length > 60000) {
     return new Response(JSON.stringify({ error: "too_long" }), {
-      status: 413, headers: { ...cors(), "Content-Type": "application/json" },
+      status: 413, headers: { ...cors(req), "Content-Type": "application/json" },
     });
   }
 
@@ -52,13 +52,13 @@ export default async function handler(req) {
     newCount = await incrementAndGetUsage(userId, yearMonth);
   } catch (_e) {
     return new Response(JSON.stringify({ error: "service_unavailable" }), {
-      status: 503, headers: { ...cors(), "Content-Type": "application/json" },
+      status: 503, headers: { ...cors(req), "Content-Type": "application/json" },
     });
   }
 
   if (newCount > FREE_LIMIT) {
     return new Response(JSON.stringify({ error: "limit_reached" }), {
-      status: 429, headers: { ...cors(), "Content-Type": "application/json" },
+      status: 429, headers: { ...cors(req), "Content-Type": "application/json" },
     });
   }
 
@@ -83,13 +83,13 @@ export default async function handler(req) {
   if (!groqRes.ok) {
     return new Response(JSON.stringify({ error: "groq_error" }), {
       status: groqRes.status,
-      headers: { ...cors(), "Content-Type": "application/json" },
+      headers: { ...cors(req), "Content-Type": "application/json" },
     });
   }
 
   return new Response(groqRes.body, {
     headers: {
-      ...cors(),
+      ...cors(req),
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-cache",
     },

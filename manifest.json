@@ -2,9 +2,9 @@
   "manifest_version": 3,
   "name": "ClearRead",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0u9BqUXJzfr+qPLZE00j/9lY7gezFbOyuEr/BKWDMChZamv5CAHVoVb8AcJf+JlGcJpDYoJKRJ2bFo/ORSwahtdb0nK1VvzOXLsTsZY7t8jpxupkU8VmeGa/GpmyVZ/6gImXK8WofmMTLCBtsVc0TaIhZxasKHLz11WJZ2pG3GG4u9/Yx8OtPqqPT7G217vY8/UO6VFY/XD5o/5nnXvi/kwFrpFKgCaNncsms2aAtM3LcB03Z5wLsBy6famtt1kLdTlp8C4+vrj2Gk2Wv00eSLWngiKJo7HZVUgkiu9bCenFlGKCeBR92XGBjf84+zzMpK59v/zJnieek8hm0HAE7QIDAQAB",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Highlight any complex text for an instant plain-English explanation.",
-  "permissions": ["activeTab", "storage", "scripting", "identity", "clipboardWrite"],
+  "permissions": ["storage", "identity", "clipboardWrite"],
   "host_permissions": ["<all_urls>"],
   "oauth2": {
     "client_id": "119118116783-0jbnn1vavi0jn6pvjqmkih4vmiqlulqt.apps.googleusercontent.com",

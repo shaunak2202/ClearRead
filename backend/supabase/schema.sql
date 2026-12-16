@@ -7,36 +7,22 @@ CREATE TABLE IF NOT EXISTS usage (
   PRIMARY KEY (user_id, year_month)
 );
 
+-- RLS on with no policies: only the service role (used by the backend) can read or write
 ALTER TABLE usage ENABLE ROW LEVEL SECURITY;
 
--- Users can read their own usage (for future client-side display)
-CREATE POLICY "users_read_own_usage" ON usage
-  FOR SELECT USING (auth.uid() = user_id);
-
--- Service role bypasses RLS for writes — no extra policy needed
-
--- Atomic increment: avoids read-then-write race conditions
-CREATE OR REPLACE FUNCTION increment_usage(p_user_id UUID, p_year_month TEXT)
-RETURNS void
-LANGUAGE sql
-SECURITY DEFINER
-AS $$
+-- Atomic increment that returns the new count (same as supabase-migrations/atomic_usage.sql)
+CREATE OR REPLACE FUNCTION increment_and_get_usage(p_user_id text, p_year_month text)
+RETURNS int LANGUAGE plpgsql AS $$
+DECLARE
+  new_count int;
+BEGIN
   INSERT INTO usage (user_id, year_month, count)
   VALUES (p_user_id, p_year_month, 1)
   ON CONFLICT (user_id, year_month)
-  DO UPDATE SET count = usage.count + 1;
+  DO UPDATE SET count = usage.count + 1
+  RETURNING count INTO new_count;
+  RETURN new_count;
+END;
 $$;
 
-
--- user_plans table: one row per user, defaults to free
-CREATE TABLE IF NOT EXISTS user_plans (
-  user_id    UUID        PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-  plan       TEXT        NOT NULL DEFAULT 'free',   -- 'free' | 'pro'
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
-ALTER TABLE user_plans ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "users_read_own_plan" ON user_plans
-  FOR SELECT USING (auth.uid() = user_id);
+REVOKE EXECUTE ON FUNCTION increment_and_get_usage(text, text) FROM anon, authenticated;

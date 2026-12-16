@@ -1,6 +1,6 @@
 {
   "name": "clearread",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Plain-English explanations for complex documents",
   "scripts": {
     "build": "webpack --mode development",
