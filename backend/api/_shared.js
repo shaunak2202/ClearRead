@@ -6,7 +6,6 @@ const ALLOWED_CLIENT_IDS = [
   "119118116783-0jbnn1vavi0jn6pvjqmkih4vmiqlulqt.apps.googleusercontent.com", // local dev build
 ];
 
-// TODO: add plan lookup from Supabase when Stripe billing is added
 export async function validateToken(req) {
   const authHeader = req.headers.get("Authorization") ?? "";
   if (!authHeader.startsWith("Bearer ")) {

@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS usage (
 -- RLS on with no policies: only the service role (used by the backend) can read or write
 ALTER TABLE usage ENABLE ROW LEVEL SECURITY;
 
--- Atomic increment that returns the new count (same as supabase-migrations/atomic_usage.sql)
+-- Atomic increment that returns the new count
 CREATE OR REPLACE FUNCTION increment_and_get_usage(p_user_id text, p_year_month text)
 RETURNS int LANGUAGE plpgsql AS $$
 DECLARE
