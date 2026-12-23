@@ -14,10 +14,16 @@ export async function validateToken(req) {
   }
   const token = authHeader.slice(7);
 
-  const res = await fetch(
-    `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(token)}`
-  );
-  const info = await res.json();
+  let res, info;
+  try {
+    res = await fetch(
+      `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(token)}`
+    );
+    info = await res.json();
+  } catch (_e) {
+    return { error: "service_unavailable", status: 503 };
+  }
+  if (res.status >= 500) return { error: "service_unavailable", status: 503 };
   if (!res.ok || info.error) return { error: "unauthorized", status: 401 };
 
   if (!ALLOWED_CLIENT_IDS.includes(info.aud)) return { error: "unauthorized", status: 401 };
@@ -37,6 +43,18 @@ export async function incrementAndGetUsage(userId, yearMonth) {
   });
   if (!res.ok) throw new Error("db_error");
   return res.json();
+}
+
+export async function refundUsage(userId, yearMonth) {
+  await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/decrement_usage`, {
+    method: "POST",
+    headers: {
+      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ p_user_id: userId, p_year_month: yearMonth }),
+  }).catch(() => {});
 }
 
 // Store build and local unpacked build have different extension IDs

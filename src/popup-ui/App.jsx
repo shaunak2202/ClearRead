@@ -11,6 +11,17 @@ let _closePanel = null;
 let _onQnaChunk = null;
 let _onQnaDone = null;
 let _onQnaError = null;
+let _shadowRoot = null;
+let _currentRequestId = 0;
+
+export function setCurrentRequestId(id) { _currentRequestId = id; }
+
+// Show only the explanation text while the JSON response is still streaming in
+function partialExplanation(raw) {
+  const m = raw.match(/"plain_english"\s*:\s*"((?:[^"\\]|\\.)*)/);
+  if (!m) return "";
+  try { return JSON.parse('"' + m[1].replace(/\\$/, "") + '"'); } catch (_e) { return m[1]; }
+}
 
 export function notifyChunk(text) { _onChunk?.(text); }
 export function notifyDone(result) { _onDone?.(result); }
@@ -51,7 +62,7 @@ function Shimmer() {
 }
 
 function App({ docType: initialDocType, method: initialMethod, score: initialScore, selectedText: initialText, onClose, onRetrigger: initialRetrigger }) {
-  const [phase, setPhase] = useState("loading");
+  const [phase, setPhase] = useState("idle");
   const [panelHidden, setPanelHidden] = useState(false);
   const [docType, setDocType] = useState(initialDocType || "general");
   const [classifyMethod, setClassifyMethod] = useState(initialMethod || "keywords");
@@ -74,12 +85,11 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
   const retriggerRef = useRef(initialRetrigger);
   const accountMenuRef = useRef(null);
 
-  const panelOpen = !panelHidden && (phase !== "loading" || streamText.length > 0);
+  const panelOpen = !panelHidden && phase !== "idle" && (phase !== "loading" || streamText.length > 0);
 
   useEffect(() => {
     if (!accountOpen) return;
-    const host = document.getElementById("clearread-host");
-    const root = host?.shadowRoot;
+    const root = _shadowRoot;
     if (!root) return;
     function onOutside(e) {
       if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
@@ -94,11 +104,7 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
   // Load stored user on mount — show sign-in if no user record
   useEffect(() => {
     chrome.storage.local.get(["cr_user"], (res) => {
-      if (res.cr_user) {
-        setUser(res.cr_user);
-      } else {
-        setPhase("not_signed_in");
-      }
+      if (res.cr_user) setUser(res.cr_user);
     });
 
     const onStorageChanged = (changes) => {
@@ -142,7 +148,7 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
       setClassifyMethod(newMethod || "keywords");
       setClassifyScore(newScore ?? 0);
       setSelectedText(newText);
-      setPhase("loading");
+      setPhase("idle");
       setStreamText("");
       setResult(null);
       setChatOpen(false);
@@ -257,6 +263,7 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
     const payload = allMessages.slice(-6).map(({ role, content }) => ({ role, content }));
     chrome.runtime.sendMessage({
       action: "qna",
+      requestId: _currentRequestId,
       messages: payload,
       context: result?.plain_english ?? "",
     }).catch(() => {
@@ -289,7 +296,7 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
     const el = document.createElement("textarea");
     el.value = text;
     Object.assign(el.style, { position: "fixed", opacity: "0", pointerEvents: "none" });
-    const root = document.getElementById("clearread-host")?.shadowRoot ?? document.body;
+    const root = _shadowRoot ?? document.body;
     root.appendChild(el);
     el.focus();
     el.select();
@@ -313,8 +320,17 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
     <>
       <button
         class={`cr-trigger${isLoading ? " is-loading" : ""}${panelOpen ? " is-open" : ""}`}
-        onClick={() => setPanelHidden((h) => !h)}
-        aria-label="ClearRead"
+        onClick={() => {
+          if (phase === "idle") {
+            setPhase("loading");
+            setPanelHidden(false);
+            retriggerRef.current?.();
+          } else {
+            setPanelHidden((h) => !h);
+          }
+        }}
+        aria-label={phase === "idle" ? "Explain selection with ClearRead" : "ClearRead"}
+        title={phase === "idle" ? "Explain selection" : "ClearRead"}
       >
         {isLoading
           ? <span class="cr-spinner" />
@@ -364,7 +380,7 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
 
             {phase === "streaming" && (
               <p class="cr-streaming-text">
-                {streamText}<span class="cr-cursor" />
+                {partialExplanation(streamText)}<span class="cr-cursor" />
               </p>
             )}
 
@@ -431,8 +447,8 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
 
             {phase === "not_signed_in" && (
               <div class="cr-setup">
-                <p class="cr-setup-title">Session expired</p>
-                <p class="cr-setup-label">Sign in again to continue</p>
+                <p class="cr-setup-title">Sign in to use ClearRead</p>
+                <p class="cr-setup-label">A Google sign-in is used only to count your free monthly explanations.</p>
                 <button class="cr-btn cr-btn-primary" onClick={signIn} disabled={signingIn}>
                   {signingIn ? "Opening sign-in…" : "Sign in with Google"}
                 </button>
@@ -459,7 +475,8 @@ function App({ docType: initialDocType, method: initialMethod, score: initialSco
   );
 }
 
-export function mountApp(rootEl, docType, method, score, selectedText, onClose, onRetrigger) {
+export function mountApp(rootEl, docType, method, score, selectedText, onClose, onRetrigger, shadowRoot) {
+  _shadowRoot = shadowRoot ?? null;
   render(
     <App
       docType={docType}

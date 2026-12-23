@@ -2,7 +2,7 @@ import { buildPrompt } from "../shared/prompts.js";
 import { BACKEND_URL } from "./config.js";
 import { signInWithGoogle, signOut, getToken, refreshToken } from "./auth.js";
 
-const REQUEST_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 20_000;
 const HISTORY_MAX_ENTRIES = 500;
 const HISTORY_MAX_TERM_CHARS = 300;
 const HISTORY_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -56,15 +56,17 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 async function handleExplain(msg, sender) {
   const tabId = sender.tab?.id;
   if (!tabId) return { error: "no_tab" };
+  const requestId = msg.requestId;
 
-  const { token } = await getToken();
+  const { cr_user } = await chrome.storage.local.get("cr_user");
+  const { token } = cr_user ? await getToken() : { token: null };
   if (!token) {
-    sendToTab(tabId, { action: "explain_error", error: "not_signed_in" });
+    sendToTab(tabId, { action: "explain_error", error: "not_signed_in", requestId });
     return { error: "not_signed_in" };
   }
 
-  if (msg.selectedText?.length > MAX_TEXT_LENGTH) {
-    sendToTab(tabId, { action: "explain_error", error: "text_too_long" });
+  if (typeof msg.selectedText !== "string" || msg.selectedText.length > MAX_TEXT_LENGTH) {
+    sendToTab(tabId, { action: "explain_error", error: "text_too_long", requestId });
     return { error: "text_too_long" };
   }
 
@@ -92,10 +94,11 @@ async function handleExplain(msg, sender) {
     url: `${BACKEND_URL}/api/explain`,
     body: { systemPrompt, userMessage },
     tabId,
+    requestId,
     actionPrefix: "explain",
     onAccumulated: (text) => {
       const result = parseGroqResponse(text);
-      sendToTab(tabId, { action: "explain_done", result });
+      sendToTab(tabId, { action: "explain_done", result, requestId });
     },
   });
   return { started: true };
@@ -104,10 +107,12 @@ async function handleExplain(msg, sender) {
 async function handleQna(msg, sender) {
   const tabId = sender.tab?.id;
   if (!tabId) return { error: "no_tab" };
+  const requestId = msg.requestId;
 
-  const { token } = await getToken();
+  const { cr_user } = await chrome.storage.local.get("cr_user");
+  const { token } = cr_user ? await getToken() : { token: null };
   if (!token) {
-    sendToTab(tabId, { action: "qna_error", error: "not_signed_in" });
+    sendToTab(tabId, { action: "qna_error", error: "not_signed_in", requestId });
     return { error: "not_signed_in" };
   }
 
@@ -117,9 +122,10 @@ async function handleQna(msg, sender) {
     url: `${BACKEND_URL}/api/qna`,
     body: { messages: msg.messages, context: msg.context },
     tabId,
+    requestId,
     actionPrefix: "qna",
     onAccumulated: (text) => {
-      sendToTab(tabId, { action: "qna_done", text });
+      sendToTab(tabId, { action: "qna_done", text, requestId });
     },
   });
   return { started: true };
@@ -133,7 +139,7 @@ async function handleSwitchAccount() {
     );
   }
   await new Promise((resolve) => chrome.identity.clearAllCachedAuthTokens(resolve));
-  await new Promise((resolve) => chrome.storage.local.remove(["cr_user"], resolve));
+  await new Promise((resolve) => chrome.storage.local.remove(["cr_user", "cr_recent_searches", "cr_daily", "cr_daily_qna", "cr_words_simplified"], resolve));
 
   const token = await new Promise((resolve, reject) => {
     chrome.identity.getAuthToken({ interactive: true }, (t) => {
@@ -157,7 +163,8 @@ async function handleSwitchAccount() {
   return { success: true, user };
 }
 
-async function streamSSE({ token, url, body, tabId, actionPrefix, onAccumulated, retried = false }) {
+async function streamSSE({ token, url, body, tabId, requestId, actionPrefix, onAccumulated, retried = false }) {
+  const send = (m) => sendToTab(tabId, { ...m, requestId });
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
@@ -174,7 +181,7 @@ async function streamSSE({ token, url, body, tabId, actionPrefix, onAccumulated,
     });
   } catch (_e) {
     clearTimeout(timeout);
-    sendToTab(tabId, { action: `${actionPrefix}_error`, error: "network_error" });
+    send({ action: `${actionPrefix}_error`, error: "network_error" });
     return;
   }
   clearTimeout(timeout);
@@ -183,10 +190,10 @@ async function streamSSE({ token, url, body, tabId, actionPrefix, onAccumulated,
     if (response.status === 401 && !retried) {
       const newToken = await refreshToken(token);
       if (newToken) {
-        return streamSSE({ token: newToken, url, body, tabId, actionPrefix, onAccumulated, retried: true });
+        return streamSSE({ token: newToken, url, body, tabId, requestId, actionPrefix, onAccumulated, retried: true });
       }
       chrome.storage.local.remove(["cr_user"]);
-      sendToTab(tabId, { action: `${actionPrefix}_error`, error: "not_signed_in" });
+      send({ action: `${actionPrefix}_error`, error: "not_signed_in" });
       return;
     }
     let errorCode = "api_error";
@@ -198,7 +205,7 @@ async function streamSSE({ token, url, body, tabId, actionPrefix, onAccumulated,
     } else if (response.status === 503) {
       errorCode = "service_unavailable";
     }
-    sendToTab(tabId, { action: `${actionPrefix}_error`, error: errorCode });
+    send({ action: `${actionPrefix}_error`, error: errorCode });
     return;
   }
 
@@ -228,12 +235,12 @@ async function streamSSE({ token, url, body, tabId, actionPrefix, onAccumulated,
         const delta = parsed.choices?.[0]?.delta?.content;
         if (delta) {
           accumulated += delta;
-          sendToTab(tabId, { action: `${actionPrefix}_chunk`, text: delta });
+          send({ action: `${actionPrefix}_chunk`, text: delta });
         }
       }
     }
   } catch (_e) {
-    sendToTab(tabId, { action: `${actionPrefix}_error`, error: "stream_error" });
+    send({ action: `${actionPrefix}_error`, error: "stream_error" });
     return;
   }
 
@@ -288,7 +295,7 @@ function saveSearchHistory(text, url) {
   const cutoff = Date.now() - HISTORY_RETENTION_MS;
   chrome.storage.local.get("cr_recent_searches", (res) => {
     const list = (res.cr_recent_searches || []).filter((s) => s.ts > cutoff);
-    const entry = { term, ts: Date.now(), url: url || "" };
+    const entry = { term, ts: Date.now(), url: (url || "").split(/[?#]/)[0] };
     const updated = [entry, ...list.filter((s) => s.term !== term)].slice(0, HISTORY_MAX_ENTRIES);
     chrome.storage.local.set({ cr_recent_searches: updated });
   });

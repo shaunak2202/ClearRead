@@ -25,4 +25,13 @@ BEGIN
 END;
 $$;
 
-REVOKE EXECUTE ON FUNCTION increment_and_get_usage(text, text) FROM anon, authenticated;
+REVOKE EXECUTE ON FUNCTION increment_and_get_usage(text, text) FROM PUBLIC, anon, authenticated;
+
+-- Refund one unit when the model call fails (called by refundUsage in api/_shared.js)
+CREATE OR REPLACE FUNCTION decrement_usage(p_user_id text, p_year_month text)
+RETURNS void LANGUAGE sql AS $$
+  UPDATE usage SET count = GREATEST(count - 1, 0)
+  WHERE user_id = p_user_id AND year_month = p_year_month;
+$$;
+
+REVOKE EXECUTE ON FUNCTION decrement_usage(text, text) FROM PUBLIC, anon, authenticated;

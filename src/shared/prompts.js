@@ -65,7 +65,6 @@ export function buildPrompt(docType, selectedText, surroundingContext, docTitle,
   const systemPrompt = systemBase + " " + levelText + " " + lengthText + JSON_SCHEMA_INSTRUCTION;
 
   const userMessage =
-    `Document: ${docTitle || "Untitled"}\n` +
     `Context: ${surroundingContext || "(none)"}\n` +
     `Highlighted text: ${selectedText}\n` +
     `Explain the highlighted text in plain English.`;

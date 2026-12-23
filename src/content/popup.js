@@ -248,7 +248,7 @@ export function injectPopup(contextData, docType, method, score, onRetrigger, on
     zIndex: "2147483647",
   });
 
-  const shadowRoot = popupHost.attachShadow({ mode: "open" });
+  const shadowRoot = popupHost.attachShadow({ mode: "closed" });
 
   const style = document.createElement("style");
   style.textContent = STYLES;
@@ -259,7 +259,7 @@ export function injectPopup(contextData, docType, method, score, onRetrigger, on
   shadowRoot.appendChild(style);
   shadowRoot.appendChild(root);
   document.body.appendChild(popupHost);
-  mountApp(root, docType, method, score, contextData.selectedText, onClose, onRetrigger);
+  mountApp(root, docType, method, score, contextData.selectedText, onClose, onRetrigger, shadowRoot);
 }
 
 export function dismissPopup() {

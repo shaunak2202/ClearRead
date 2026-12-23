@@ -32,7 +32,7 @@ export async function signOut() {
     });
   }
   return new Promise((resolve) => {
-    chrome.storage.local.remove(["cr_user", "cr_is_new_user", "cr_daily", "cr_daily_qna"], resolve);
+    chrome.storage.local.remove(["cr_user", "cr_is_new_user", "cr_daily", "cr_daily_qna", "cr_recent_searches", "cr_words_simplified"], resolve);
   });
 }
 

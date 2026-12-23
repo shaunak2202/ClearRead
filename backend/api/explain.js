@@ -1,6 +1,6 @@
 export const config = { runtime: "edge" };
 
-import { FREE_LIMIT, MAX_TOKENS, validateToken, incrementAndGetUsage, cors } from "./_shared.js";
+import { FREE_LIMIT, MAX_TOKENS, validateToken, incrementAndGetUsage, refundUsage, cors } from "./_shared.js";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
@@ -31,8 +31,8 @@ export default async function handler(req) {
     });
   }
 
-  const { systemPrompt, userMessage } = body;
-  if (!systemPrompt || !userMessage) {
+  const { systemPrompt, userMessage } = body ?? {};
+  if (typeof systemPrompt !== "string" || typeof userMessage !== "string" || !systemPrompt || !userMessage) {
     return new Response(JSON.stringify({ error: "missing_fields" }), {
       status: 400, headers: { ...cors(req), "Content-Type": "application/json" },
     });
@@ -78,11 +78,12 @@ export default async function handler(req) {
       ],
     }),
     signal: req.signal,
-  });
+  }).catch(() => null);
 
-  if (!groqRes.ok) {
-    return new Response(JSON.stringify({ error: "groq_error" }), {
-      status: groqRes.status,
+  if (!groqRes || !groqRes.ok) {
+    await refundUsage(userId, yearMonth);
+    return new Response(JSON.stringify({ error: "upstream_error" }), {
+      status: 502,
       headers: { ...cors(req), "Content-Type": "application/json" },
     });
   }

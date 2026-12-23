@@ -16,7 +16,7 @@ Highlight confusing legal, medical, or financial text on any page and get a plai
 **Description:**
 Terms of service, medical forms, insurance policies, SEC filings, visa documents. They all seem written to be hard to read.
 
-Highlight the confusing part and ClearRead explains it in plain English right on the page. No copy-pasting, no new tabs.
+Highlight the confusing part, click the ClearRead button, and get a plain-English explanation right on the page. No copy-pasting, no new tabs.
 
 What you get for each highlight:
 • A plain-English explanation
@@ -31,7 +31,7 @@ You choose the reading level (simplified, standard, detailed) and the length.
 
 Free: 40 interactions per month. Sign in with Google, no API key needed.
 
-Privacy: highlighted text is sent to our backend only to generate the explanation and is not stored on our servers. We do not track the sites you visit. Your recent lookups stay in your browser.
+Privacy: nothing is sent until you click the ClearRead button. Then the highlighted text, a little surrounding text, and any follow-up questions are sent to our backend and to Groq (the model provider) only to generate the explanation, and are not stored on our servers. We do not track the sites you visit. Your recent lookups stay in your browser.
 
 ClearRead gives general explanations. It is not legal, medical, or financial advice.
 
@@ -44,15 +44,14 @@ ClearRead explains text the user highlights on a web page in plain English.
 
 - **storage:** Saves the user's settings (reading level, response length, on/off), sign-in state, and a local 30-day list of recent lookups.
 - **identity:** Signs the user in with Google so the backend can enforce the free monthly usage limit per account.
-- **clipboardWrite:** Lets the user copy an explanation with the copy button in the panel.
-- **Host permission (all URLs):** Users can highlight confusing text on any website (contracts, medical portals, government forms, PDFs), so the content script that detects a selection and shows the explanation panel must be able to run on any page. It only reads the selected text and its surrounding paragraph at the moment the user makes a selection.
+- **Host permission:** Users can highlight confusing text on any website (contracts, medical portals, government forms), so the content script that shows the ClearRead button and panel must run on any page. Nothing leaves the device until the user clicks the ClearRead button; then the selected text and its surrounding paragraph are sent to generate the explanation. The background worker connects only to clearread-api.vercel.app and www.googleapis.com.
 
 **Remote code:** No, the extension does not use remote code.
 
 **Data usage disclosures (check these):**
 - Personally identifiable information: yes (Google account ID and email, for sign-in)
 - Authentication information: yes (Google OAuth token)
-- Website content: yes (the text the user highlights and nearby context, sent to generate the explanation)
+- Website content: yes (the text the user highlights, a little surrounding text, and follow-up questions, sent to our backend and Groq to generate the explanation)
 - Web history: no. Everything else: no.
 
 Certify all three statements (no selling data, no unrelated use, no creditworthiness use).

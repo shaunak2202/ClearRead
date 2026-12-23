@@ -1,20 +1,28 @@
 import { getDocumentType } from "./classifier.js";
 import { extractContext, extractPDFContext } from "./context.js";
 import { injectPopup, dismissPopup } from "./popup.js";
-import { notifyChunk, notifyDone, notifyError, notifyQnaChunk, notifyQnaDone, notifyQnaError, closePanel } from "../popup-ui/App.jsx";
+import { notifyChunk, notifyDone, notifyError, notifyQnaChunk, notifyQnaDone, notifyQnaError, closePanel, setCurrentRequestId } from "../popup-ui/App.jsx";
 
 const PDF_EXTENSION_PREFIX = "chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai";
 let lastSelectedText = "";
 let lastLevel = "";
 let lastLength = "";
+let requestSeq = 0;
+let activeRequestId = 0;
+let watchdog = null;
 
-if (document.readyState !== "loading") {
-  getDocumentType();
-} else {
-  document.addEventListener("DOMContentLoaded", () => getDocumentType());
+function setActiveRequest(id) {
+  activeRequestId = id;
+  setCurrentRequestId(id);
+}
+
+function armWatchdog() {
+  clearTimeout(watchdog);
+  watchdog = setTimeout(() => notifyError("error"), 40000);
 }
 
 document.addEventListener("mouseup", (e) => {
+  if (!e.isTrusted) return;
   try {
     chrome.storage.local.get(["cr_enabled", "cr_level", "cr_length"], (res) => {
       if (res.cr_enabled === false) return;
@@ -55,10 +63,17 @@ function handleMouseUp(e, level, length) {
   lastLength = length;
   const { docType, method, score } = getDocumentType();
 
+  setActiveRequest(0);
+  clearTimeout(watchdog);
+
   function fireExplain() {
+    const requestId = ++requestSeq;
+    setActiveRequest(requestId);
+    armWatchdog();
     try {
       chrome.runtime.sendMessage({
         action: "explain",
+        requestId,
         docType,
         selectedText: contextData.selectedText,
         surroundingContext: contextData.surroundingContext ?? contextData.pageText ?? "",
@@ -84,7 +99,6 @@ function handleMouseUp(e, level, length) {
   } catch (_e) {
     return;
   }
-  fireExplain();
 }
 
 document.addEventListener("keydown", (e) => {
@@ -97,11 +111,15 @@ document.addEventListener("mousedown", (e) => {
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+  if (msg.requestId !== undefined && msg.requestId !== activeRequestId) return;
   if (msg.action === "explain_chunk") {
+    armWatchdog();
     notifyChunk(msg.text);
   } else if (msg.action === "explain_done") {
+    clearTimeout(watchdog);
     notifyDone(msg.result);
   } else if (msg.action === "explain_error") {
+    clearTimeout(watchdog);
     notifyError(msg.error);
   } else if (msg.action === "qna_chunk") {
     notifyQnaChunk(msg.text);
