@@ -1,22 +1,8 @@
 # ClearRead
 
-You're reading a terms of service. Or a medical form. Or an SEC filing. You have no idea what it actually means.
+A Chrome extension that explains confusing text where you find it. Highlight a clause in a contract, a lab report or a tax form, and a popup next to the selection gives you a plain-English version, a risk level (low, medium or high), definitions for the jargon, and a note if you need to do something. You can ask follow-up questions in the same popup.
 
-Highlight the confusing part. ClearRead explains it in plain English — right there on the page, no copy-pasting, no new tabs, no asking ChatGPT.
-
----
-
-## What it does
-
-- Highlight any text on any webpage
-- A popup appears instantly next to your selection
-- You get a plain-English explanation, a risk level (low / medium / high), definitions for any jargon, and a heads-up if you need to do something
-
-It knows what kind of document you're reading — legal, medical, financial, insurance, regulatory, or terms of service — and adjusts the explanation accordingly. A waiver clause gets explained differently than a drug interaction warning.
-
----
-
-## Setup
+## Install from source
 
 ```bash
 git clone https://github.com/shaunak2202/ClearRead.git
@@ -26,54 +12,29 @@ npm install
 npm run build
 ```
 
-Then:
-1. Open Chrome and go to `chrome://extensions`
-2. Turn on **Developer Mode** (top right)
-3. Click **Load unpacked** and select the `ClearRead` folder
-4. Click the ClearRead icon in your toolbar and sign in with Google
-5. Go highlight something confusing
+Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the `ClearRead` folder. Then click the toolbar icon, sign in with Google and highlight something.
 
-No API key needed. The extension talks to a small hosted backend (`backend/`, Vercel edge functions) that holds the model key and tracks usage.
+You don't need an API key. The extension talks to a hosted backend that holds it. The free tier is 40 requests a month, counting explanations and follow-up questions.
 
----
+## How a highlight becomes an explanation
 
-## How it works
+1. `src/content/classifier.js` works out what kind of document the page is. It checks the hostname and URL first (sec.gov is financial, for example) and falls back to scoring the first 1,200 characters against a keyword list. There are ten types: legal, medical, financial, insurance, regulatory, software terms, tax, privacy, academic and immigration. Anything else is treated as general.
+2. The selection and some surrounding text go to the backend with your Google token.
+3. The backend (`backend/`, Vercel edge functions) checks the token, adds one to your monthly count in Supabase, and calls Llama 3.3 70B on Groq with a prompt for that document type.
+4. The answer streams back into the popup, which is a Preact app inside a Shadow DOM so the page's CSS can't affect it.
 
-When you highlight text, the extension pulls context from the surrounding DOM, figures out what kind of document you're on, and sends it to the ClearRead backend with your Google sign-in token. The backend verifies the token, counts the request against your monthly quota in Supabase, and forwards it to [Groq's](https://groq.com) Llama 3.3 70B model with a prompt tuned for that document type. The response streams back in real time.
+The usage counter is a single SQL function (`backend/supabase/schema.sql`), so two requests at once can't both take the last free slot.
 
-Highlighted text is not stored on the server. A 30-day history of what you looked up is kept locally in your browser. See the [privacy policy](https://shaunak2202.github.io/clearread-privacy/).
+## Privacy
 
----
+The backend does not store highlighted text. The last 30 days of lookups are kept in `chrome.storage.local` on your machine. The full policy is [here](https://shaunak2202.github.io/clearread-privacy/).
 
-## Document types it recognizes
+## Running your own backend
 
-| Type | Examples |
-|------|---------|
-| Legal | Terms of service, contracts, court docs |
-| Medical | Clinical studies, patient forms, drug labels |
-| Financial | SEC filings, earnings reports, investment agreements |
-| Insurance | Policy documents, coverage summaries |
-| Regulatory | IRS, FDA, OSHA, EPA guidelines |
-| EULA | Software licenses, terms of service |
-| Tax | IRS forms, tax instructions |
-| Privacy | Privacy policies, data notices |
-| Academic | Papers, dense textbook passages |
-| Immigration | USCIS forms, visa documents |
+Deploy `backend/` to Vercel with the variables in `backend/.env.example`, run `backend/supabase/schema.sql` in Supabase, and set `BACKEND_URL` in `config.js`. You also need your own Google OAuth client: its ID goes in `manifest.json` and in `backend/api/_shared.js`, next to the allowed extension IDs. If the backend is on a new domain, add it to `connect-src` in the manifest.
 
-It detects the type from the URL first (sec.gov → financial, nih.gov → medical, etc.), then falls back to vocabulary scanning if needed.
+## Limits
 
----
-
-## Free tier
-
-40 interactions per month (explanations plus follow-up questions). Resets monthly.
-
----
-
-## Stack
-
-Vanilla JS + Preact, bundled with Webpack 5. The popup renders inside a Shadow DOM so it never conflicts with the page's styles. Vercel edge functions + Supabase on the backend, Groq with streaming so the explanation appears word by word.
-
----
-
-Built because legal and medical documents shouldn't require a law degree or a doctor to understand.
+- Explanations come from a language model and can be wrong. This is not legal, medical or financial advice.
+- Keyword detection is English only.
+- There are no automated tests yet.
