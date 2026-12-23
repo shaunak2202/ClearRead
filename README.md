@@ -1,6 +1,6 @@
 # ClearRead
 
-A Chrome extension that explains confusing text where you find it. Highlight a clause in a contract, a lab report or a tax form, and a popup next to the selection gives you a plain-English version, a risk level (low, medium or high), definitions for the jargon, and a note if you need to do something. You can ask follow-up questions in the same popup.
+A Chrome extension that explains confusing text where you find it. Highlight a clause in a contract, a lab report or a tax form, click the button that appears, and a popup gives you a plain-English version, a risk level (low, medium or high), definitions for the jargon, and a note if you need to do something. You can ask follow-up questions in the same popup.
 
 ## Install from source
 
@@ -12,15 +12,15 @@ npm install
 npm run build
 ```
 
-Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the `ClearRead` folder. Then click the toolbar icon, sign in with Google and highlight something.
+Open `chrome://extensions`, turn on Developer mode, click **Load unpacked** and pick the `ClearRead` folder. Then click the toolbar icon, sign in with Google, highlight something and click the ClearRead button.
 
 You don't need an API key. The extension talks to a hosted backend that holds it. The free tier is 40 requests a month, counting explanations and follow-up questions.
 
 ## How a highlight becomes an explanation
 
 1. `src/content/classifier.js` works out what kind of document the page is. It checks the hostname and URL first (sec.gov is financial, for example) and falls back to scoring the first 1,200 characters against a keyword list. There are ten types: legal, medical, financial, insurance, regulatory, software terms, tax, privacy, academic and immigration. Anything else is treated as general.
-2. The selection and some surrounding text go to the backend with your Google token.
-3. The backend (`backend/`, Vercel edge functions) checks the token, adds one to your monthly count in Supabase, and calls Llama 3.3 70B on Groq with a prompt for that document type.
+2. When you click the button, the selection and some surrounding text go to the backend with your Google token. Nothing is sent before that.
+3. The backend (`backend/`, Vercel edge functions) checks the token, adds one to your monthly count in Supabase, and calls Llama 3.3 70B on Groq with a prompt for that document type. If the model call fails, the request is refunded.
 4. The answer streams back into the popup, which is a Preact app inside a Shadow DOM so the page's CSS can't affect it.
 
 The usage counter is a single SQL function (`backend/supabase/schema.sql`), so two requests at once can't both take the last free slot.
